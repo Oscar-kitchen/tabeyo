@@ -20,7 +20,7 @@ void main() {
 
   group('データの整合', () {
     test('必須項目がそろい、ID が重複しない', () {
-      expect(recipes.length, greaterThanOrEqualTo(40));
+      expect(recipes.length, greaterThanOrEqualTo(48));
       expect(recipes.map((r) => r.id).toSet().length, recipes.length);
       for (final r in recipes) {
         expect(r.name, isNotEmpty, reason: r.id);

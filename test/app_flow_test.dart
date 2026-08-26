@@ -101,12 +101,12 @@ void main() {
     await pumpSettled(tester);
     await pumpUntilLoaded(tester);
 
-    expect(find.text('1 / 5 品目'), findsOneWidget);
+    expect(find.text('1 / 6 品目'), findsOneWidget);
     final first = tester.widget<Text>(find.text('トマトと卵の炒めもの')).data;
 
     await tester.tap(find.textContaining('別の案を見る'));
     await pumpSettled(tester);
-    expect(find.text('2 / 5 品目'), findsOneWidget);
+    expect(find.text('2 / 6 品目'), findsOneWidget);
     expect(find.text(first!), findsNothing);
   });
 
