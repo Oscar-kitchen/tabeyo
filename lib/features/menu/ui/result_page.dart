@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../config/app_theme.dart';
 import '../data/recipe.dart';
@@ -9,6 +10,9 @@ import '../logic/menu_providers.dart';
 import 'widgets.dart';
 
 /// 提案画面。1品だけを大きく出し、「別の案」で次の候補に送る。
+///
+/// 候補を出しきったら行き止まりにせず、最初の1品目から周回する。何周目かは
+/// 画面に小さく出す（黙って同じ品を繰り返すと壊れて見えるため）。
 class ResultPage extends ConsumerWidget {
   const ResultPage({super.key});
 
@@ -16,7 +20,7 @@ class ResultPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final recipes = ref.watch(recipesProvider);
     final suggestion = ref.watch(suggestionProvider);
-    final index = ref.watch(suggestionIndexProvider);
+    final tapCount = ref.watch(suggestionIndexProvider);
 
     return recipes.when(
       loading: () => const _Message(
@@ -35,19 +39,16 @@ class ResultPage extends ConsumerWidget {
             body: 'お手数ですが、最初からやり直してください。',
           );
         }
-        if (index >= suggestion.recipes.length) {
-          return _Message(
-            title: 'この条件の案は出しきりました',
-            body:
-                '${suggestion.recipes.length}品ぜんぶお見せしました。'
-                '条件を変えると、また別の献立が出てきます。',
-          );
-        }
+        final total = suggestion.recipes.length;
+        final index = tapCount % total;
+        final lap = tapCount ~/ total;
         return _Suggestion(
+          key: ValueKey(tapCount),
           recipe: suggestion.recipes[index],
           relaxed: suggestion.relaxed,
           position: index + 1,
-          total: suggestion.recipes.length,
+          total: total,
+          lap: lap,
         );
       },
     );
@@ -56,55 +57,53 @@ class ResultPage extends ConsumerWidget {
 
 class _Suggestion extends ConsumerWidget {
   const _Suggestion({
+    super.key,
     required this.recipe,
     required this.relaxed,
     required this.position,
     required this.total,
+    required this.lap,
   });
 
   final Recipe recipe;
   final Set<Relaxation> relaxed;
   final int position;
   final int total;
+  final int lap;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final hasMore = position < total;
 
     return PageShell(
+      // 横幅の狭い端末でもボタンの文字が折り返さないよう、左右均等ではなく
+      // 左ボタンをやや狭く、余白も詰めて確保する。
       bottom: Row(
         children: [
           Expanded(
-            child: TextButton(
+            child: OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+              ),
               onPressed: () {
-                ref.read(answersProvider.notifier).reset();
                 ref.read(suggestionIndexProvider.notifier).reset();
-                context.go('/');
+                context.go('/q/genre');
               },
-              child: const Text('最初から'),
+              child: const Text('条件を変える'),
             ),
           ),
-          const SizedBox(width: AppSpacing.md),
+          const SizedBox(width: AppSpacing.sm),
           Expanded(
             flex: 2,
-            child: hasMore
-                ? FilledButton(
-                    onPressed: () =>
-                        ref.read(suggestionIndexProvider.notifier).next(),
-                    child: Text('別の案を見る（あと${total - position}品）'),
-                  )
-                // 見終わったあと同じ品に戻しても行き止まりなので、条件を選び直す
-                // 側へ送る。答えは残したまま最初の質問から。
-                : OutlinedButton(
-                    onPressed: () {
-                      ref.read(suggestionIndexProvider.notifier).reset();
-                      context.go('/q/genre');
-                    },
-                    child: Text(
-                      total == 1 ? '条件を変えて探す' : '条件を変える（$total品ぜんぶ見ました）',
-                    ),
-                  ),
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+              ),
+              onPressed: () =>
+                  ref.read(suggestionIndexProvider.notifier).next(),
+              icon: const Icon(Icons.refresh, size: 18),
+              label: Text(total == 1 ? 'もう一度見る' : '別の案を見る'),
+            ),
           ),
         ],
       ),
@@ -112,15 +111,27 @@ class _Suggestion extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // ひとつ前の質問へ戻る導線。ブラウザの戻るだけに頼らない。
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: () => context.go('/q/time'),
-              icon: const Icon(Icons.arrow_back, size: 18),
-              label: const Text('時間を選び直す'),
-            ),
+          // 文字サイズを大きくすると横に並びきらないので、折り返す。
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            runSpacing: AppSpacing.xs,
+            children: [
+              TextButton.icon(
+                onPressed: () => context.go('/q/time'),
+                icon: const Icon(Icons.arrow_back, size: 18),
+                label: const Text('時間を選び直す'),
+              ),
+              TextButton(
+                onPressed: () {
+                  ref.read(answersProvider.notifier).reset();
+                  ref.read(suggestionIndexProvider.notifier).reset();
+                  context.go('/');
+                },
+                child: const Text('最初から'),
+              ),
+            ],
           ),
-          const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: AppSpacing.xs),
           // 文字サイズを大きくすると1行に収まらないので、折り返して縦に並べる。
           Wrap(
             spacing: AppSpacing.md,
@@ -131,7 +142,18 @@ class _Suggestion extends ConsumerWidget {
               Text('$position / $total 品目', style: theme.textTheme.bodySmall),
             ],
           ),
+          if (lap >= 1) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              '$total品を一巡しました。気分が変わらなければ「条件を変える」もどうぞ。',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: AppColors.accent,
+              ),
+            ),
+          ],
           const SizedBox(height: AppSpacing.md),
+          _GenreTag(genre: recipe.genre.label),
+          const SizedBox(height: AppSpacing.sm),
           Text(recipe.name, style: theme.textTheme.displaySmall),
           const SizedBox(height: AppSpacing.sm),
           Text(recipe.note, style: theme.textTheme.bodyLarge),
@@ -219,12 +241,41 @@ class _Suggestion extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
+          _SourceLink(recipe: recipe),
+          const SizedBox(height: AppSpacing.lg),
           Text(
             '加熱時間は目安です。食材の大きさや状態に応じてご判断ください。\n'
             '入力した内容は送信も保存もしていません。',
             style: theme.textTheme.bodySmall,
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// 料理名の上の、ジャンルの小さな札。結果画面が何ジャンルか一目でわかるように。
+class _GenreTag extends StatelessWidget {
+  const _GenreTag({required this.genre});
+
+  final String genre;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.accent,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusSmall),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      child: Text(
+        genre,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 12.5,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.5,
+        ),
       ),
     );
   }
@@ -239,7 +290,6 @@ class _MetaRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final labels = [
       '${recipe.minutes}分ほど',
-      recipe.genre.label,
       recipe.protein.label,
       ...recipe.vegetables.map((v) => v.label),
     ];
@@ -299,6 +349,71 @@ class _RelaxedNotice extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// 同じ料理の作り方をもっと見たい人向けの外部リンク。
+///
+/// レシピ本文は自分の言葉で書いているので「引用元」ではなく、実在する
+/// 人気レシピサイトへの比較用リンク。押すと新しいタブで開き、このアプリの
+/// 画面遷移や状態は変えない。
+class _SourceLink extends StatelessWidget {
+  const _SourceLink({required this.recipe});
+
+  final Recipe recipe;
+
+  Future<void> _open(BuildContext context) async {
+    final opened = await launchUrl(
+      Uri.parse(recipe.sourceUrl),
+      webOnlyWindowName: '_blank',
+    );
+    // ポップアップブロックなどで開けなかった場合、押しても何も起きなかった
+    // ように見せない。
+    if (!opened && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('リンクを開けませんでした。ポップアップの許可をご確認ください。')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(AppSpacing.radiusSmall),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppSpacing.radiusSmall),
+        onTap: () => _open(context),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          decoration: BoxDecoration(
+            border: Border.all(color: AppColors.line),
+            borderRadius: BorderRadius.circular(AppSpacing.radiusSmall),
+          ),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.sm,
+          ),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.open_in_new,
+                size: 16,
+                color: AppColors.inkMuted,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  '同じ料理の作り方をもっと見る（${recipe.sourceName}）',
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: AppColors.ink),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -369,6 +484,17 @@ class _Message extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SizedBox(height: AppSpacing.xxl),
+          if (!showRestart) ...[
+            const SizedBox(
+              width: 28,
+              height: 28,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.5,
+                color: AppColors.accent,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+          ],
           Text(title, style: theme.textTheme.headlineSmall),
           const SizedBox(height: AppSpacing.md),
           Text(body, style: theme.textTheme.bodyLarge),

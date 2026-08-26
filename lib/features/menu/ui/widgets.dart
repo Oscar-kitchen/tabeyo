@@ -133,13 +133,14 @@ class QuestionTitle extends StatelessWidget {
 }
 
 /// 選択肢1つ。押せる範囲は行全体（高さ 72 以上）。
-class ChoiceCard extends StatelessWidget {
+class ChoiceCard extends StatefulWidget {
   const ChoiceCard({
     super.key,
     required this.label,
     required this.description,
     required this.onTap,
     this.selected = false,
+    this.icon,
   });
 
   final String label;
@@ -147,49 +148,97 @@ class ChoiceCard extends StatelessWidget {
   final VoidCallback onTap;
   final bool selected;
 
+  /// 選択肢を一目で見分けやすくする小さな絵柄。無くても成立する。
+  final IconData? icon;
+
+  @override
+  State<ChoiceCard> createState() => _ChoiceCardState();
+}
+
+class _ChoiceCardState extends State<ChoiceCard> {
+  bool _hovering = false;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final selected = widget.selected;
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.md),
-      child: Material(
-        color: selected ? AppColors.accentSoft : AppColors.surface,
-        borderRadius: BorderRadius.circular(AppSpacing.radius),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(AppSpacing.radius),
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 72),
-            decoration: BoxDecoration(
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hovering = true),
+        onExit: (_) => setState(() => _hovering = false),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 120),
+          curve: Curves.easeOut,
+          transform: Matrix4.translationValues(0, _hovering ? -1 : 0, 0),
+          child: Material(
+            color: selected ? AppColors.accentSoft : AppColors.surface,
+            borderRadius: BorderRadius.circular(AppSpacing.radius),
+            child: InkWell(
+              onTap: widget.onTap,
               borderRadius: BorderRadius.circular(AppSpacing.radius),
-              border: Border.all(
-                color: selected ? AppColors.accent : AppColors.line,
-                width: selected ? 2 : 1,
-              ),
-            ),
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.lg,
-              vertical: AppSpacing.md,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(label, style: theme.textTheme.titleLarge),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(description, style: theme.textTheme.bodySmall),
-                    ],
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 120),
+                constraints: const BoxConstraints(minHeight: 72),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(AppSpacing.radius),
+                  border: Border.all(
+                    color: selected
+                        ? AppColors.accent
+                        : (_hovering ? AppColors.inkMuted : AppColors.line),
+                    width: selected ? 2 : 1,
                   ),
                 ),
-                const SizedBox(width: AppSpacing.sm),
-                Icon(
-                  Icons.chevron_right,
-                  size: 20,
-                  color: selected ? AppColors.accent : AppColors.inkMuted,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.lg,
+                  vertical: AppSpacing.md,
                 ),
-              ],
+                child: Row(
+                  children: [
+                    if (widget.icon != null) ...[
+                      Container(
+                        width: 40,
+                        height: 40,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: selected
+                              ? AppColors.accent
+                              : AppColors.surfaceMuted,
+                          borderRadius: BorderRadius.circular(
+                            AppSpacing.radiusSmall,
+                          ),
+                        ),
+                        child: Icon(
+                          widget.icon,
+                          size: 20,
+                          color: selected ? Colors.white : AppColors.inkMuted,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                    ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(widget.label, style: theme.textTheme.titleLarge),
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(
+                            widget.description,
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Icon(
+                      Icons.chevron_right,
+                      size: 20,
+                      color: selected ? AppColors.accent : AppColors.inkMuted,
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),

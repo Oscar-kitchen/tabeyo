@@ -20,7 +20,7 @@ void main() {
 
   group('データの整合', () {
     test('必須項目がそろい、ID が重複しない', () {
-      expect(recipes.length, greaterThanOrEqualTo(18));
+      expect(recipes.length, greaterThanOrEqualTo(40));
       expect(recipes.map((r) => r.id).toSet().length, recipes.length);
       for (final r in recipes) {
         expect(r.name, isNotEmpty, reason: r.id);
@@ -143,6 +143,17 @@ void main() {
           }
         }
       }
+    });
+
+    test('参考リンクの URL は実在するらしい形式で、重複していない', () {
+      // 存在確認そのものは自動テストにできないが、http(s) で始まらない・
+      // 同じ URL の使い回しは機械的に検出できる。
+      final urls = recipes.map((r) => r.sourceUrl).toList();
+      for (final r in recipes) {
+        expect(r.sourceUrl, startsWith('https://'), reason: r.id);
+        expect(r.sourceName, isNotEmpty, reason: r.id);
+      }
+      expect(urls.toSet().length, urls.length, reason: 'sourceUrl が重複している品がある');
     });
 
     test('材料に入っている野菜はタグにも入っている', () {

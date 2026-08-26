@@ -14,6 +14,8 @@ class Recipe {
     required this.ingredients,
     required this.steps,
     required this.tip,
+    required this.sourceName,
+    required this.sourceUrl,
   });
 
   final String id;
@@ -33,6 +35,11 @@ class Recipe {
 
   /// 仕上がりが変わるひとこと。
   final String tip;
+
+  /// 同じ料理の作り方をもっと見たい人向けの、実在する人気レシピサイトの表示名と URL。
+  /// レシピ本文は自分の言葉で書いているので「引用元」ではなく「比較用の外部リンク」。
+  final String sourceName;
+  final String sourceUrl;
 
   /// JSON が語彙どおりでないときは投げる。読み込み時に必ず気づくようにするため、
   /// 握り潰して既定値に落とさない。
@@ -73,6 +80,8 @@ class Recipe {
       ingredients: need<List<dynamic>>('ingredients').cast<String>(),
       steps: need<List<dynamic>>('steps').cast<String>(),
       tip: need<String>('tip'),
+      sourceName: need<String>('sourceName'),
+      sourceUrl: need<String>('sourceUrl'),
     );
   }
 }

@@ -24,9 +24,18 @@ Future<void> pumpUntilLoaded(WidgetTester tester) async {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 20)),
     );
-    await tester.pumpAndSettle();
+    await pumpSettled(tester);
   }
   fail('レシピの読み込みが終わりませんでした');
+}
+
+/// 提案画面の読み込み中はぐるぐる回るインジケーターが常時アニメーションし続ける
+/// ため、pumpAndSettle は「アニメーションが終わるまで待つ」という前提が崩れて
+/// 無限に待ってしまう。固定回数だけフレームを進める、有限の代わりを使う。
+Future<void> pumpSettled(WidgetTester tester) async {
+  for (var i = 0; i < 10; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
 }
 
 void main() {
@@ -42,30 +51,30 @@ void main() {
   testWidgets('最初の画面から提案まで、押していけば献立が出る', (tester) async {
     await warmUpAssets(tester);
     await tester.pumpWidget(const ProviderScope(child: TabeyoApp()));
-    await tester.pumpAndSettle();
+    await pumpSettled(tester);
 
     expect(find.text('今日、何食べよ'), findsOneWidget);
 
     await tester.tap(find.text('はじめる'));
-    await tester.pumpAndSettle();
+    await pumpSettled(tester);
     expect(find.text('今日は、どの気分ですか'), findsOneWidget);
 
     await tester.tap(find.text('和食'));
-    await tester.pumpAndSettle();
+    await pumpSettled(tester);
     expect(find.text('主役は何にしますか'), findsOneWidget);
 
     await tester.tap(find.text('肉'));
-    await tester.pumpAndSettle();
+    await pumpSettled(tester);
     expect(find.text('入れたい野菜はありますか'), findsOneWidget);
 
     await tester.tap(find.text('玉ねぎ'));
-    await tester.pumpAndSettle();
+    await pumpSettled(tester);
     await tester.tap(find.text('次へ（1品選択中）'));
-    await tester.pumpAndSettle();
+    await pumpSettled(tester);
     expect(find.text('今日はどのくらい時間をかけられますか'), findsOneWidget);
 
     await tester.tap(find.text('15分で'));
-    await tester.pumpAndSettle();
+    await pumpSettled(tester);
     await pumpUntilLoaded(tester);
 
     // 提案が出て、材料と作り方まで画面にある。
@@ -79,47 +88,47 @@ void main() {
   testWidgets('別の案を押すと違う献立に変わり、戻るで質問に戻れる', (tester) async {
     await warmUpAssets(tester);
     await tester.pumpWidget(const ProviderScope(child: TabeyoApp()));
-    await tester.pumpAndSettle();
+    await pumpSettled(tester);
     await tester.tap(find.text('はじめる'));
-    await tester.pumpAndSettle();
+    await pumpSettled(tester);
     await tester.tap(find.text('中華'));
-    await tester.pumpAndSettle();
+    await pumpSettled(tester);
     await tester.tap(find.text('卵・豆腐'));
-    await tester.pumpAndSettle();
+    await pumpSettled(tester);
     await tester.tap(find.text('おまかせで進む'));
-    await tester.pumpAndSettle();
+    await pumpSettled(tester);
     await tester.tap(find.text('じっくり'));
-    await tester.pumpAndSettle();
+    await pumpSettled(tester);
     await pumpUntilLoaded(tester);
 
-    expect(find.text('1 / 3 品目'), findsOneWidget);
+    expect(find.text('1 / 5 品目'), findsOneWidget);
     final first = tester.widget<Text>(find.text('トマトと卵の炒めもの')).data;
 
     await tester.tap(find.textContaining('別の案を見る'));
-    await tester.pumpAndSettle();
-    expect(find.text('2 / 3 品目'), findsOneWidget);
+    await pumpSettled(tester);
+    expect(find.text('2 / 5 品目'), findsOneWidget);
     expect(find.text(first!), findsNothing);
   });
 
   testWidgets('条件を外したときは、外したことが画面に出る', (tester) async {
     await warmUpAssets(tester);
     await tester.pumpWidget(const ProviderScope(child: TabeyoApp()));
-    await tester.pumpAndSettle();
+    await pumpSettled(tester);
     await tester.tap(find.text('はじめる'));
-    await tester.pumpAndSettle();
+    await pumpSettled(tester);
     await tester.tap(find.text('洋食'));
-    await tester.pumpAndSettle();
+    await pumpSettled(tester);
     await tester.tap(find.text('魚'));
-    await tester.pumpAndSettle();
+    await pumpSettled(tester);
     // 野菜の札は画面の下にあることがある。見える位置まで運んでから押す。
     await tester.ensureVisible(find.text('大根'));
-    await tester.pumpAndSettle();
+    await pumpSettled(tester);
     await tester.tap(find.text('大根')); // 洋食の魚に大根の献立は無い
-    await tester.pumpAndSettle();
+    await pumpSettled(tester);
     await tester.tap(find.text('次へ（1品選択中）'));
-    await tester.pumpAndSettle();
+    await pumpSettled(tester);
     await tester.tap(find.text('15分で'));
-    await tester.pumpAndSettle();
+    await pumpSettled(tester);
     await pumpUntilLoaded(tester);
 
     expect(find.textContaining('野菜の条件は外しました'), findsOneWidget);

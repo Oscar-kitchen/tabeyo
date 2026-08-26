@@ -5,26 +5,30 @@
 /// `assets/recipes.json` にここに無い文字列を書かないこと（test で検査している）。
 library;
 
+import 'package:flutter/material.dart' show IconData, Icons;
+
 /// ジャンル。緩和のときも絶対に外さない唯一の条件。
 enum Genre {
-  japanese('和食', '出汁と醤油の、ほっとする味'),
-  chinese('中華', '油と香りで、食べごたえを'),
-  western('洋食', 'バターとハーブで、少し特別に');
+  japanese('和食', '出汁と醤油の、ほっとする味', Icons.rice_bowl_outlined),
+  chinese('中華', '油と香りで、食べごたえを', Icons.ramen_dining_outlined),
+  western('洋食', 'バターとハーブで、少し特別に', Icons.restaurant_outlined);
 
-  const Genre(this.label, this.description);
+  const Genre(this.label, this.description, this.icon);
   final String label;
   final String description;
+  final IconData icon;
 }
 
 /// 主菜のたんぱく源。
 enum Protein {
-  fish('魚', 'さかな・えび'),
-  meat('肉', '鶏・豚・牛'),
-  eggTofu('卵・豆腐', 'あっさり、お財布にも');
+  fish('魚', 'さかな・えび', Icons.set_meal_outlined),
+  meat('肉', '鶏・豚・牛', Icons.kebab_dining_outlined),
+  eggTofu('卵・豆腐', 'あっさり、お財布にも', Icons.egg_outlined);
 
-  const Protein(this.label, this.description);
+  const Protein(this.label, this.description, this.icon);
   final String label;
   final String description;
+  final IconData icon;
 }
 
 /// 入れたい野菜。レシピの `vegetables` はこの label だけを使う。

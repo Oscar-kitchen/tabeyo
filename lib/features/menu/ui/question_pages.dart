@@ -24,6 +24,7 @@ class GenrePage extends ConsumerWidget {
             ChoiceCard(
               label: genre.label,
               description: genre.description,
+              icon: genre.icon,
               selected: selected == genre,
               onTap: () {
                 ref.read(answersProvider.notifier).setGenre(genre);
@@ -53,6 +54,7 @@ class ProteinPage extends ConsumerWidget {
             ChoiceCard(
               label: protein.label,
               description: protein.description,
+              icon: protein.icon,
               selected: selected == protein,
               onTap: () {
                 ref.read(answersProvider.notifier).setProtein(protein);
@@ -125,6 +127,7 @@ class TimePage extends ConsumerWidget {
             ChoiceCard(
               label: time.label,
               description: '${time.maxMinutes}分以内でできるもの',
+              icon: Icons.timer_outlined,
               selected: selected == time,
               onTap: () {
                 ref.read(answersProvider.notifier).setTime(time);
