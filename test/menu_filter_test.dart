@@ -127,6 +127,42 @@ void main() {
       expect(result.recipes.every((r) => r.protein == Protein.fish), isTrue);
     });
 
+    test('おまかせのときは「野菜の条件を外した」と言わない', () {
+      for (final genre in Genre.values) {
+        for (final protein in Protein.values) {
+          for (final time in TimeBudget.values) {
+            final result = suggest(
+              recipes,
+              Answers(genre: genre, protein: protein, time: time),
+            );
+            expect(
+              result.relaxed,
+              isNot(contains(Relaxation.vegetables)),
+              reason: '${genre.label}/${protein.label}/${time.label}',
+            );
+          }
+        }
+      }
+    });
+
+    test('材料に入っている野菜はタグにも入っている', () {
+      // タグ漏れがあると「その野菜が入った献立が無い」と誤って伝わる。
+      for (final r in recipes) {
+        for (final vegetable in Vegetable.values) {
+          final inIngredients = r.ingredients.any(
+            (i) => i.startsWith(vegetable.label),
+          );
+          if (inIngredients) {
+            expect(
+              r.vegetables,
+              contains(vegetable),
+              reason: '${r.id} の材料に${vegetable.label}があるのにタグが無い',
+            );
+          }
+        }
+      }
+    });
+
     test('同じ答えなら並び順が変わらない', () {
       const answers = Answers(
         genre: Genre.chinese,

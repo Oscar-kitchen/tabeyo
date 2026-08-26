@@ -29,8 +29,6 @@ class AnswersNotifier extends Notifier<Answers> {
     state = state.copyWith(vegetables: next);
   }
 
-  void clearVegetables() => state = state.copyWith(vegetables: const {});
-
   void reset() => state = const Answers();
 }
 

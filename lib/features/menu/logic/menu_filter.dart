@@ -62,6 +62,18 @@ Suggestion suggest(List<Recipe> all, Answers answers) {
 
     if (matched.isEmpty) continue;
 
+    // 指定していない条件は「外した」ことにならない（おまかせを選んだ人に
+    // 「野菜の条件は外しました」と言わない）。
+    final reported = relaxed
+        .where(
+          (r) => switch (r) {
+            Relaxation.vegetables => answers.vegetables.isNotEmpty,
+            Relaxation.time => answers.time != null,
+            Relaxation.protein => answers.protein != null,
+          },
+        )
+        .toSet();
+
     matched.sort((a, b) {
       final byScore = _score(b, answers).compareTo(_score(a, answers));
       if (byScore != 0) return byScore;
@@ -69,7 +81,7 @@ Suggestion suggest(List<Recipe> all, Answers answers) {
       if (byTime != 0) return byTime;
       return a.id.compareTo(b.id); // 同点でも並びが揺れないように
     });
-    return Suggestion(recipes: matched, relaxed: relaxed);
+    return Suggestion(recipes: matched, relaxed: reported);
   }
 
   // ジャンルに1品でもあれば必ず上で返る。ここに来るのはデータが壊れているとき。

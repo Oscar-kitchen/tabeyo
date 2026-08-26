@@ -111,7 +111,16 @@ class _Suggestion extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SizedBox(height: AppSpacing.md),
+          // ひとつ前の質問へ戻る導線。ブラウザの戻るだけに頼らない。
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => context.go('/q/time'),
+              icon: const Icon(Icons.arrow_back, size: 18),
+              label: const Text('時間を選び直す'),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
           // 文字サイズを大きくすると1行に収まらないので、折り返して縦に並べる。
           Wrap(
             spacing: AppSpacing.md,

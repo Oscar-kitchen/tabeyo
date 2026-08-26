@@ -49,3 +49,6 @@ app.*.map.json
 
 # 公開用の一時ワークツリー
 .deploy/
+
+# golden 失敗時の生成物
+test/failures/

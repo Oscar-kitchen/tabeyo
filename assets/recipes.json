@@ -626,7 +626,8 @@
   "protein": "魚",
   "vegetables": [
    "きのこ",
-   "ほうれん草"
+   "ほうれん草",
+   "玉ねぎ"
   ],
   "minutes": 25,
   "servings": 2,
@@ -851,7 +852,8 @@
   "protein": "卵・豆腐",
   "vegetables": [
    "ほうれん草",
-   "きのこ"
+   "きのこ",
+   "玉ねぎ"
   ],
   "minutes": 45,
   "servings": 2,
